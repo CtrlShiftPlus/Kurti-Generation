@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kurti Design Generator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  min-height:100vh;
+  padding:20px;
+}
+.container{
+  max-width:1300px;
+  margin:0 auto;
+  background:white;
+  border-radius:20px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.3);
+  overflow:hidden;
+}
+.header{
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  color:white;padding:28px 30px;text-align:center;
+}
+.header h1{font-size:2.1em;margin-bottom:6px;}
+.header p{opacity:.85;font-size:.95em;}
+
+.content{display:grid;grid-template-columns:360px 1fr;}
+
+/* ── LEFT PANEL ── */
+.controls{
+  padding:24px 20px;
+  border-right:2px solid #f0f0f0;
+  display:flex;flex-direction:column;gap:16px;
+  overflow-y:auto;max-height:calc(100vh - 120px);
+}
+.control-group{
+  background:#f8f9fa;padding:14px 15px;
+  border-radius:12px;border:2px solid #e9ecef;
+}
+.control-group label.group-title{
+  display:block;font-weight:700;margin-bottom:8px;
+  color:#444;font-size:.82em;text-transform:uppercase;letter-spacing:.04em;
+}
+.control-group select{
+  width:100%;padding:10px 12px;border-radius:8px;
+  border:2px solid #dee2e6;font-size:.95em;background:white;cursor:pointer;
+}
+.control-group select:focus{outline:none;border-color:#667eea;}
+
+/* ── Image list (all saved uploads for chosen pattern) ── */
+.img-list-section{
+  display:none;margin-top:11px;
+}
+.img-list-section.visible{display:block;}
+
+.img-list-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:8px;
+}
+.img-list-header span{
+  font-size:.78em;font-weight:700;color:#5c3d9e;
+  text-transform:uppercase;letter-spacing:.04em;
+}
+.img-list-header .count-badge{
+  background:#764ba2;color:white;
+  font-size:.7em;font-weight:700;
+  padding:2px 7px;border-radius:10px;
+}
+
+/* Horizontal scrollable row of image thumbnails */
+.img-list{
+  display:flex;gap:8px;
+  overflow-x:auto;padding-bottom:6px;
+  scroll-snap-type:x mandatory;
+}
+.img-list::-webkit-scrollbar{height:4px;}
+.img-list::-webkit-scrollbar-thumb{background:#c5b8e8;border-radius:4px;}
+
+.img-tile{
+  flex:0 0 80px;
+  scroll-snap-align:start;
+  cursor:pointer;
+  border-radius:8px;
+  border:2.5px solid transparent;
+  overflow:hidden;
+  position:relative;
+  transition:border-color .18s,transform .15s;
+}
+.img-tile:hover{transform:scale(1.04);}
+.img-tile.selected{border-color:#667eea;box-shadow:0 0 0 2px #667eea44;}
+.img-tile img{
+  width:80px;height:64px;
+  object-fit:cover;display:block;
+}
+/* checkmark on selected tile */
+.img-tile.selected::after{
+  content:"✓";
+  position:absolute;top:3px;right:4px;
+  background:#667eea;color:white;
+  font-size:10px;font-weight:700;
+  width:16px;height:16px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  line-height:16px;text-align:center;
+}
+.img-tile-name{
+  font-size:9px;color:#666;
+  text-align:center;padding:2px 3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:#f0edf8;
+}
+
+/* "Use auto / no image" option */
+.use-auto-btn{
+  flex:0 0 64px;scroll-snap-align:start;cursor:pointer;
+  border-radius:8px;border:2.5px solid transparent;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:#f0edf8;gap:4px;transition:border-color .18s;
+  min-height:80px;
+}
+.use-auto-btn:hover{border-color:#aaa;}
+.use-auto-btn.selected{border-color:#667eea;box-shadow:0 0 0 2px #667eea44;}
+.use-auto-btn span{font-size:9px;color:#666;text-align:center;font-weight:600;}
+
+/* ── Upload section (always shown below list) ── */
+.upload-section{
+  display:none;margin-top:10px;
+  padding:12px;background:white;
+  border:2px dashed #c5b8e8;border-radius:10px;
+}
+.upload-section.visible{display:block;}
+.upload-section label.upload-label{
+  display:block;font-size:.8em;color:#666;margin-bottom:6px;font-weight:600;
+}
+.upload-section input[type=file]{width:100%;font-size:.85em;cursor:pointer;}
+.new-preview{
+  display:none;margin-top:7px;width:100%;height:60px;
+  object-fit:cover;border-radius:6px;border:1px solid #ddd;
+}
+.upload-btn{
+  margin-top:8px;width:100%;padding:7px;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  color:white;border:none;border-radius:7px;
+  font-size:.85em;font-weight:600;cursor:pointer;transition:opacity .2s;
+}
+.upload-btn:hover{opacity:.88;}
+.upload-btn:disabled{opacity:.5;cursor:not-allowed;}
+.upload-status{font-size:.78em;margin-top:5px;min-height:16px;font-weight:600;}
+.upload-status.ok {color:#2e7d32;}
+.upload-status.err{color:#c62828;}
+
+/* toggle link */
+.toggle-upload-link{
+  display:inline-block;margin-top:8px;
+  font-size:.78em;color:#764ba2;cursor:pointer;font-weight:600;
+  text-decoration:underline;
+}
+
+/* Size guide */
+.size-guide{
+  display:flex;align-items:flex-end;gap:5px;
+  margin-top:8px;padding:7px;background:white;border-radius:8px;justify-content:center;
+}
+.size-bar{
+  border-radius:3px 3px 0 0;
+  background:linear-gradient(to top,#667eea,#764ba2);
+  opacity:.25;transition:opacity .25s;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding-bottom:2px;font-size:8px;color:white;font-weight:bold;
+}
+.size-bar.active{opacity:1;}
+#bar-S  {width:20px;height:28px;}
+#bar-M  {width:24px;height:34px;}
+#bar-L  {width:29px;height:40px;}
+#bar-XL {width:34px;height:48px;}
+#bar-XXL{width:40px;height:56px;}
+
+.generate-btn{
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  color:white;border:none;padding:14px;
+  font-size:1.05em;font-weight:700;border-radius:10px;
+  cursor:pointer;transition:opacity .2s,transform .1s;
+}
+.generate-btn:hover{opacity:.91;transform:translateY(-1px);}
+.generate-btn:active{transform:translateY(0);}
+.generate-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+
+.selection-summary{
+  padding:12px;background:#e7f3ff;border-radius:8px;font-size:.86em;
+}
+.selection-summary h4{margin-bottom:5px;color:#1a73e8;}
+.selection-summary p{margin-bottom:3px;}
+
+/* ── RIGHT PANEL ── */
+.preview-area{
+  padding:28px;display:flex;flex-direction:column;
+  align-items:center;background:#fafafa;min-height:600px;
+}
+.kurti-scroll{overflow:auto;width:100%;display:flex;justify-content:center;align-items:flex-start;}
+#kurtiImage{display:block;image-rendering:crisp-edges;}
+.placeholder{text-align:center;color:#bbb;margin:auto;}
+.placeholder h3{font-size:1.15em;margin-bottom:7px;}
+.loading-spinner{
+  display:none;text-align:center;color:#667eea;
+  font-size:1.05em;margin:auto;
+  animation:pulse 1.3s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+@media(max-width:800px){
+  .content{grid-template-columns:1fr;}
+  .controls{border-right:none;border-bottom:2px solid #f0f0f0;max-height:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🎨 Kurti Design Generator</h1>
+    <p>Create your perfect kurti — choose a pattern or upload your own fabric image</p>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== LEFT ===== -->
+    <div class="controls">
+
+      <!-- 1. Pattern -->
+      <div class="control-group">
+        <label class="group-title">1. Pattern</label>
+        <select id="pattern" onchange="onPatternChange()">
+          <option value="">-- Choose Pattern --</option>
+          <option value="floral">Floral Print</option>
+          <option value="geometric">Geometric Pattern</option>
+          <option value="paisley">Paisley Design</option>
+          <option value="stripe">Vertical Stripes</option>
+          <option value="solid">Solid Color</option>
+          <option value="ethnic">Ethnic Motif</option>
+        </select>
+
+        <!-- Saved images list -->
+        <div class="img-list-section" id="imgListSection">
+          <div class="img-list-header">
+            <span>Saved fabric images</span>
+            <span class="count-badge" id="imgCount">0</span>
+          </div>
+          <div class="img-list" id="imgList">
+            <!-- tiles injected by JS -->
+          </div>
+        </div>
+
+        <!-- Toggle link to show/hide upload form -->
+        <span class="toggle-upload-link" id="toggleUploadLink"
+              onclick="toggleUpload()" style="display:none">
+          ＋ Upload new image
+        </span>
+
+        <!-- Upload form — always accessible -->
+        <div class="upload-section" id="uploadSection">
+          <label class="upload-label" id="uploadLabel">
+            📁 Upload fabric image for this pattern
+          </label>
+          <input type="file" id="patternFile"
+                 accept="image/png,image/jpeg,image/webp,image/bmp"
+                 onchange="previewNewFile()">
+          <img id="newPreview" class="new-preview" alt="preview">
+          <button class="upload-btn" id="uploadBtn" onclick="doUpload()" disabled>
+            ⬆ Save Image
+          </button>
+          <div class="upload-status" id="uploadStatus"></div>
+        </div>
+      </div>
+
+      <!-- 2. Neck -->
+      <div class="control-group">
+        <label class="group-title">2. Neck Type</label>
+        <select id="neck">
+          <option value="">-- Choose Neck --</option>
+          <option value="collared">Collared Neck</option>
+          <option value="chinese">Chinese Collar</option>
+          <option value="vneck">V Neck</option>
+        </select>
+      </div>
+
+      <!-- 3. Sleeve -->
+      <div class="control-group">
+        <label class="group-title">3. Sleeve Type</label>
+        <select id="sleeve">
+          <option value="">-- Choose Sleeve --</option>
+          <option value="nosleeve">No Sleeve</option>
+          <option value="halfsleeve">Half Sleeve</option>
+          <option value="fullsleeve">Full Sleeve</option>
+        </select>
+      </div>
+
+      <!-- 4. Size -->
+      <div class="control-group">
+        <label class="group-title">4. Size</label>
+        <select id="size" onchange="updateSizeGuide()">
+          <option value="">-- Choose Size --</option>
+          <option value="S">S — Small</option>
+          <option value="M">M — Medium</option>
+          <option value="L">L — Large</option>
+          <option value="XL">XL — Extra Large</option>
+          <option value="XXL">XXL — Double Extra</option>
+        </select>
+        <div class="size-guide">
+          <div class="size-bar" id="bar-S">S</div>
+          <div class="size-bar" id="bar-M">M</div>
+          <div class="size-bar" id="bar-L">L</div>
+          <div class="size-bar" id="bar-XL">XL</div>
+          <div class="size-bar" id="bar-XXL">XXL</div>
+        </div>
+      </div>
+
+      <button class="generate-btn" id="generateBtn" onclick="generateKurti()">
+        ✨ Generate Kurti Design
+      </button>
+
+      <div id="summary" class="selection-summary" style="display:none">
+        <h4>Your Selection</h4>
+        <p><strong>Pattern:</strong>  <span id="summaryPattern"></span></p>
+        <p><strong>Fabric:</strong>   <span id="summaryFabric"></span></p>
+        <p><strong>Neck:</strong>     <span id="summaryNeck"></span></p>
+        <p><strong>Sleeve:</strong>   <span id="summarySleeve"></span></p>
+        <p><strong>Size:</strong>     <span id="summarySize"></span></p>
+      </div>
+
+    </div>
+
+    <!-- ===== RIGHT ===== -->
+    <div class="preview-area">
+      <div class="placeholder" id="placeholder">
+        <h3>Your Kurti Will Appear Here</h3>
+        <p>Select options and click Generate</p>
+      </div>
+      <div class="loading-spinner" id="loadingSpinner">⏳ Generating your kurti…</div>
+      <div class="kurti-scroll" id="kurtiScroll" style="display:none">
+        <img id="kurtiImage" alt="Generated Kurti">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SIZE_DIMS = {S:[260,440],M:[310,520],L:[370,610],XL:[440,710],XXL:[520,820]};
+const BASE      = "http://127.0.0.1:5000";
+
+// savedUploads: { patternName: [ {name, url}, ... ] }
+let savedUploads   = {};
+let selectedFile   = null;   // filename string or null (= use auto)
+let uploadVisible  = false;
+
+// ── Page load: fetch saved uploads ──────────────────────────────────────
+window.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const r      = await fetch(BASE + "/get_uploads");
+    savedUploads = await r.json();
+  } catch(e) {
+    console.warn("Could not load saved uploads:", e);
+  }
+});
+
+// ── Pattern dropdown changed ─────────────────────────────────────────────
+function onPatternChange() {
+  const val = document.getElementById("pattern").value;
+
+  // Reset everything
+  selectedFile  = null;
+  uploadVisible = false;
+  document.getElementById("patternFile").value        = "";
+  document.getElementById("newPreview").style.display = "none";
+  document.getElementById("uploadStatus").textContent = "";
+  document.getElementById("uploadStatus").className   = "upload-status";
+  document.getElementById("uploadBtn").disabled       = true;
+
+  const listSection  = document.getElementById("imgListSection");
+  const toggleLink   = document.getElementById("toggleUploadLink");
+  const uploadSec    = document.getElementById("uploadSection");
+  const uploadLabel  = document.getElementById("uploadLabel");
+
+  if (!val) {
+    listSection.classList.remove("visible");
+    toggleLink.style.display = "none";
+    uploadSec.classList.remove("visible");
+    return;
+  }
+
+  uploadLabel.textContent = `📁 Upload fabric image for "${val}" pattern`;
+
+  const files = savedUploads[val] || [];
+
+  if (files.length > 0) {
+    // Show image list
+    renderImageList(val, files);
+    listSection.classList.add("visible");
+    // Show toggle link to add more
+    toggleLink.style.display = "inline-block";
+    toggleLink.textContent   = "＋ Upload new image";
+    uploadSec.classList.remove("visible");
+  } else {
+    // No saved images — show upload form directly
+    listSection.classList.remove("visible");
+    toggleLink.style.display = "none";
+    uploadSec.classList.add("visible");
+  }
+}
+
+// ── Render image tiles ───────────────────────────────────────────────────
+function renderImageList(patternVal, files) {
+  const list  = document.getElementById("imgList");
+  const count = document.getElementById("imgCount");
+  list.innerHTML = "";
+  count.textContent = files.length;
+
+  // "Auto / none" tile
+  const autoTile = document.createElement("div");
+  autoTile.className = "use-auto-btn" + (selectedFile === null ? " selected" : "");
+  autoTile.innerHTML = `<span style="font-size:20px">🎲</span><span>Auto</span>`;
+  autoTile.onclick   = () => selectTile(null, patternVal, files);
+  list.appendChild(autoTile);
+
+  files.forEach(f => {
+    const tile = document.createElement("div");
+    tile.className  = "img-tile" + (selectedFile === f.name ? " selected" : "");
+    tile.dataset.name = f.name;
+    tile.innerHTML  = `
+      <img src="${BASE}${f.url}?t=${Date.now()}" alt="${f.name}"
+           onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2264%22><rect fill=%22%23eee%22 width=%2280%22 height=%2264%22/></svg>'">
+      <div class="img-tile-name">${f.name}</div>`;
+    tile.onclick = () => selectTile(f.name, patternVal, files);
+    list.appendChild(tile);
+  });
+}
+
+// ── Select a tile ────────────────────────────────────────────────────────
+function selectTile(fname, patternVal, files) {
+  selectedFile = fname;
+  // Re-render to update selection highlight
+  renderImageList(patternVal, files);
+}
+
+// ── Toggle upload form ───────────────────────────────────────────────────
+function toggleUpload() {
+  uploadVisible = !uploadVisible;
+  const uploadSec  = document.getElementById("uploadSection");
+  const toggleLink = document.getElementById("toggleUploadLink");
+  if (uploadVisible) {
+    uploadSec.classList.add("visible");
+    toggleLink.textContent = "✕ Hide upload";
+  } else {
+    uploadSec.classList.remove("visible");
+    toggleLink.textContent = "＋ Upload new image";
+  }
+}
+
+// ── Preview newly chosen file ────────────────────────────────────────────
+function previewNewFile() {
+  const file = document.getElementById("patternFile").files[0];
+  const prev = document.getElementById("newPreview");
+  const btn  = document.getElementById("uploadBtn");
+  if (file) {
+    prev.src = URL.createObjectURL(file);
+    prev.style.display = "block";
+    btn.disabled = false;
+    document.getElementById("uploadStatus").textContent = "";
+  } else {
+    prev.style.display = "none";
+    btn.disabled = true;
+  }
+}
+
+// ── Upload ───────────────────────────────────────────────────────────────
+async function doUpload() {
+  const pattern = document.getElementById("pattern").value;
+  const file    = document.getElementById("patternFile").files[0];
+  const status  = document.getElementById("uploadStatus");
+  const btn     = document.getElementById("uploadBtn");
+
+  if (!pattern) { status.textContent = "Choose a pattern first."; status.className = "upload-status err"; return; }
+  if (!file)    { status.textContent = "Choose a file.";          status.className = "upload-status err"; return; }
+
+  btn.disabled       = true;
+  status.textContent = "Uploading…";
+  status.className   = "upload-status";
+
+  const fd = new FormData();
+  fd.append("pattern_name", pattern);
+  fd.append("file", file);
+
+  try {
+    const r    = await fetch(BASE + "/upload_pattern", { method:"POST", body:fd });
+    const data = await r.json();
+
+    if (data.success) {
+      status.textContent = "✅ Saved!";
+      status.className   = "upload-status ok";
+
+      // Add new file to savedUploads cache
+      const newEntry = { name: file.name, url: `/uploaded_image/${pattern}/${file.name}` };
+      if (!savedUploads[pattern]) savedUploads[pattern] = [];
+      // Replace if same name, else push
+      const idx = savedUploads[pattern].findIndex(f => f.name === file.name);
+      if (idx >= 0) savedUploads[pattern][idx] = newEntry;
+      else          savedUploads[pattern].push(newEntry);
+
+      // Auto-select the newly uploaded image
+      selectedFile = file.name;
+
+      // Refresh list
+      const listSection = document.getElementById("imgListSection");
+      listSection.classList.add("visible");
+      renderImageList(pattern, savedUploads[pattern]);
+      document.getElementById("toggleUploadLink").style.display = "inline-block";
+      document.getElementById("toggleUploadLink").textContent   = "＋ Upload new image";
+
+      // Hide upload form
+      document.getElementById("uploadSection").classList.remove("visible");
+      document.getElementById("patternFile").value        = "";
+      document.getElementById("newPreview").style.display = "none";
+      uploadVisible = false;
+
+    } else {
+      status.textContent = "❌ " + (data.error || "Upload failed");
+      status.className   = "upload-status err";
+      btn.disabled       = false;
+    }
+  } catch(e) {
+    status.textContent = "❌ Failed — is Flask running?";
+    status.className   = "upload-status err";
+    btn.disabled       = false;
+  }
+}
+
+// ── Size guide ───────────────────────────────────────────────────────────
+function updateSizeGuide() {
+  const sel = document.getElementById("size").value;
+  ["S","M","L","XL","XXL"].forEach(s => {
+    document.getElementById("bar-"+s).classList.toggle("active", s===sel);
+  });
+}
+
+// ── Generate ─────────────────────────────────────────────────────────────
+function generateKurti() {
+  const pattern = document.getElementById("pattern").value;
+  const neck    = document.getElementById("neck").value;
+  const sleeve  = document.getElementById("sleeve").value;
+  const size    = document.getElementById("size").value;
+
+  if (!pattern || !neck || !sleeve || !size) {
+    alert("Please select all four options before generating.");
+    return;
+  }
+
+  const fabricLabel = selectedFile ? selectedFile : "Auto (fetched)";
+  document.getElementById("summaryPattern").innerText = pattern;
+  document.getElementById("summaryFabric").innerText  = fabricLabel;
+  document.getElementById("summaryNeck").innerText    = neck;
+  document.getElementById("summarySleeve").innerText  = sleeve;
+  document.getElementById("summarySize").innerText    = size;
+  document.getElementById("summary").style.display    = "block";
+
+  document.getElementById("placeholder").style.display    = "none";
+  document.getElementById("kurtiScroll").style.display    = "none";
+  document.getElementById("loadingSpinner").style.display = "block";
+  document.getElementById("generateBtn").disabled         = true;
+
+  const body = { pattern, neck, sleeve, size };
+  if (selectedFile) body.selected_file = selectedFile;
+
+  fetch(BASE + "/generate_kurti", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)
+  })
+  .then(r => { if (!r.ok) throw new Error("Server error " + r.status); return r.json(); })
+  .then(data => {
+    if (data.error) { alert("Error: " + data.error); return; }
+    const img  = document.getElementById("kurtiImage");
+    const dims = SIZE_DIMS[size] || [300,500];
+    img.src    = "data:image/png;base64," + data.image_data;
+    img.width  = dims[0];
+    img.height = dims[1];
+    document.getElementById("loadingSpinner").style.display = "none";
+    document.getElementById("kurtiScroll").style.display    = "flex";
+  })
+  .catch(err => {
+    alert("Failed to generate. Make sure Flask is running.\n" + err);
+    document.getElementById("loadingSpinner").style.display = "none";
+    document.getElementById("placeholder").style.display    = "block";
+  })
+  .finally(() => {
+    document.getElementById("generateBtn").disabled = false;
+  });
+}
+</script>
+</body>
+</html>
