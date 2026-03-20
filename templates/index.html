@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kurti Design Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 40px;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .control-group {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .control-group:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-group select:hover {
+            border-color: #667eea;
+        }
+
+        .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .generate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .preview-area {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 500px;
+            border: 2px dashed #dee2e6;
+        }
+
+        .preview-area.has-design {
+            border: 2px solid #667eea;
+            background: white;
+        }
+
+        .kurti-canvas {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        #kurtiCanvas {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .placeholder {
+            text-align: center;
+            color: #6c757d;
+        }
+
+        .placeholder svg {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .placeholder h3 {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+        }
+
+        .selection-summary {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e7f3ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .selection-summary h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .selection-summary p {
+            margin: 5px 0;
+            color: #333;
+        }
+
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 Kurti Design Generator</h1>
+            <p>Create your perfect kurti by selecting pattern, neck style, and sleeve type</p>
+        </div>
+
+        <div class="content">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="pattern">1. Select Pattern</label>
+                    <select id="pattern">
+                        <option value="">-- Choose Pattern --</option>
+                        <option value="floral">Floral Print</option>
+                        <option value="geometric">Geometric Pattern</option>
+                        <option value="paisley">Paisley Design</option>
+                        <option value="stripe">Vertical Stripes</option>
+                        <option value="solid">Solid Color</option>
+                        <option value="ethnic">Ethnic Motif</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="neck">2. Select Neck Type</label>
+                    <select id="neck">
+                        <option value="">-- Choose Neck Type --</option>
+                        <option value="collared">Collared Neck</option>
+                        <option value="chinese">Chinese Collared Neck</option>
+                        <option value="vneck">V-Neck</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="sleeve">3. Select Sleeve Type</label>
+                    <select id="sleeve">
+                        <option value="">-- Choose Sleeve Type --</option>
+                        <option value="nosleeve">No Sleeve</option>
+                        <option value="halfsleeve">Half Sleeve</option>
+                        <option value="fullsleeve">Full Sleeve</option>
+                    </select>
+                </div>
+
+                <button class="generate-btn" onclick="generateKurti()">Generate Kurti Design</button>
+
+                <div id="summary" class="selection-summary" style="display: none;">
+                    <h4>Your Selection:</h4>
+                    <p><strong>Pattern:</strong> <span id="summaryPattern">-</span></p>
+                    <p><strong>Neck:</strong> <span id="summaryNeck">-</span></p>
+                    <p><strong>Sleeve:</strong> <span id="summarySleeve">-</span></p>
+                </div>
+            </div>
+
+            <div class="preview-area" id="previewArea">
+                <div class="placeholder" id="placeholder">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7v10c0 5.55 3.84 10 10 10s10-4.45 10-10V7L12 2z"/>
+                        <path d="M12 22V12"/>
+                        <path d="M12 12L2 7"/>
+                        <path d="M12 12L22 7"/>
+                    </svg>
+                    <h3>Your Kurti Design Will Appear Here</h3>
+                    <p>Select all three options and click Generate</p>
+                </div>
+                <div class="kurti-canvas" id="kurtiCanvas" style="display: none;">
+                    <img id="kurtiImage" width="400" height="600" src="" alt="Generated Kurti" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function generateKurti() {
+        const pattern = document.getElementById('pattern').value;
+        const neck = document.getElementById('neck').value;
+        const sleeve = document.getElementById('sleeve').value;
+
+        if (!pattern || !neck || !sleeve) {
+            alert('Please select all three options before generating!');
+            return;
+        }
+
+        // Update summary
+        document.getElementById('summaryPattern').textContent = pattern;
+        document.getElementById('summaryNeck').textContent = neck;
+        document.getElementById('summarySleeve').textContent = sleeve;
+        document.getElementById('summary').style.display = 'block';
+
+        // Show image area, hide placeholder
+        document.getElementById('placeholder').style.display = 'none';
+        document.getElementById('kurtiCanvas').style.display = 'block';
+
+        // Send request to Flask backend to generate kurti design
+        fetch('http://127.0.0.1:5000/generate_kurti', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                pattern: pattern,
+                neck: neck,
+                sleeve: sleeve,
+            }),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.image_data) {
+                // Set the image source to the base64 data returned from the backend
+                document.getElementById('kurtiImage').src = 'data:image/png;base64,' + data.image_data;
+            } else {
+                console.error('No image data returned:', data);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+    </script>
+</body>
+</html>
