@@ -1,0 +1,6 @@
+Flask
+flask-cors
+Pillow
+requests
+numpy
+Werkzeug
